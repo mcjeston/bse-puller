@@ -1,12 +1,10 @@
-using BsePuller.Infrastructure;
-
 namespace BsePuller.Modules.Transactions;
 
 internal sealed class TransactionsService
 {
-    private readonly BillApiClient _client;
+    private readonly TransactionsApiClient _client;
 
-    public TransactionsService(BillApiClient client)
+    public TransactionsService(TransactionsApiClient client)
     {
         _client = client;
     }

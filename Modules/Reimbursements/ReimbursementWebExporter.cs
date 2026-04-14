@@ -50,15 +50,11 @@ internal sealed class ReimbursementWebExporter
         try
         {
             Directory.CreateDirectory(profilePath);
-            var lastLogin = BseSettings.GetLastReimbursementWebLoginUtc();
-            DateTimeOffset? lastActivity = lastLogin;
-            if (!lastActivity.HasValue)
+            DateTimeOffset? lastActivity = null;
+            var lastWrite = Directory.GetLastWriteTimeUtc(profilePath);
+            if (lastWrite != DateTime.MinValue)
             {
-                var lastWrite = Directory.GetLastWriteTimeUtc(profilePath);
-                if (lastWrite != DateTime.MinValue)
-                {
-                    lastActivity = new DateTimeOffset(lastWrite, TimeSpan.Zero);
-                }
+                lastActivity = new DateTimeOffset(lastWrite, TimeSpan.Zero);
             }
 
             var needsReset = !lastActivity.HasValue ||
@@ -203,7 +199,6 @@ internal sealed class ReimbursementWebExporter
             }
 
             var path = await downloadTask;
-            BseSettings.SaveLastReimbursementWebLoginUtc(DateTimeOffset.UtcNow);
             keepBrowserOpen = true;
             return new ReimbursementWebExportResult(true, path, null, browserForm);
         }

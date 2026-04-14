@@ -5,7 +5,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>2026.03.31.2</Version>
+    <Version>2026.04.14.2</Version>
     <InformationalVersion>v$(Version)</InformationalVersion>
     <AssemblyName>BsePuller</AssemblyName>
     <RootNamespace>BsePuller</RootNamespace>

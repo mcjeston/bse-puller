@@ -4,22 +4,25 @@ This file is a plain-English reference for how BSE Puller is built, installed, u
 
 ## Latest Release Reference
 
-- Release date: 2026-03-31
-- Tag: `v2026.03.31.2`
-- Release URL: `https://github.com/mcjeston/bse-puller/releases/tag/v2026.03.31.2`
+- Release date: 2026-04-14
+- Tag: `v2026.04.14.2`
+- Release URL: `https://github.com/mcjeston/bse-puller/releases/tag/v2026.04.14.2`
 - Included changes:
-  - Installer now auto-launches BSE Puller after a successful install/update
+  - Transactions API client was cleaned up and the dead sync-update plumbing was removed.
+  - Transactions export still pulls CLEAR, non-synced, admin-approved transactions while skipping synced accounting integration entries.
+  - Removed unused export utilities and legacy API plumbing.
+  - Release snapshot saved as `build-2026-04-14-release-cleanup`.
 
 ## Current Working Snapshot (Unreleased)
 
-- Snapshot date: 2026-03-31
+- Snapshot date: 2026-04-14
 - Snapshot name: `none`
 - Included changes:
-  - No unreleased changes after v2026.03.31.2
+  - No unreleased changes after v2026.04.14.2
 
 ## What This Program Does
 
-BSE Puller is a Windows desktop app that connects to BILL Spend and Expense, pulls approved transactions that have not been synced yet, converts them into the accounting CSV format the team needs, saves that CSV beside the app, and copies the export rows to the clipboard for Sage import.
+BSE Puller is a Windows desktop app that connects to BILL Spend and Expense, pulls admin-approved CLEAR transactions that are not synced (and not already synced through accounting integrations), converts them into the accounting CSV format the team needs, saves that CSV beside the app, and copies the export rows to the clipboard for Sage import.
 
 ## Main Parts Of The Project
 
@@ -27,8 +30,8 @@ BSE Puller is a Windows desktop app that connects to BILL Spend and Expense, pul
   - Starts the Windows desktop app.
 - `MainForm.cs`
   - Builds the app window and delegates actions to modules.
-- `Infrastructure\BillApiClient.cs`
-  - Calls the BILL API and collects transaction data.
+- `Modules\Transactions\TransactionsApiClient.cs`
+  - Calls the BILL API and collects transaction data for Pull Transactions.
 - `Modules\Transactions\TransactionsModule.cs`
   - Orchestrates Pull Transactions, CSV export, and clipboard dialog flow.
 - `Modules\Transactions\TransactionsService.cs`
@@ -41,8 +44,6 @@ BSE Puller is a Windows desktop app that connects to BILL Spend and Expense, pul
   - Converts BILL transactions into the accounting CSV columns.
 - `Modules\Exports\RawCsvWriter.cs`
   - Writes the final CSV file.
-- `Modules\Exports\CsvUtilities.cs`
-  - Parses CSV rows for clipboard output.
 - `Modules\Exports\ExportsModule.cs`
   - Manages export folder access and backup retention.
 - `Modules\Settings\BseSettings.cs`

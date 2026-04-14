@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text;
 using System.Threading;
-using BsePuller.Infrastructure;
 using BsePuller.Modules.Exports;
 using BsePuller.Modules.Settings;
 
@@ -42,7 +41,7 @@ internal sealed class TransactionsModule
         _log("Starting pull...");
         var exportsFolder = _exportsModule.EnsureExportsFolder();
 
-        using var client = new BillApiClient();
+        using var client = new TransactionsApiClient();
         var service = new TransactionsService(client);
         var progress = new Progress<string>(message =>
         {
@@ -53,6 +52,15 @@ internal sealed class TransactionsModule
         var result = await service.GetFilteredTransactionsAsync(progress, CancellationToken.None);
         _log($"Received {result.Rows.Count} transaction row(s).");
         _status($"Prepared {result.Rows.Count} row(s).");
+
+        var timestamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        if (result.HitPageLimit)
+        {
+            var rawFileName = $"BSE-raw-api-{timestamp}.csv";
+            var rawFilePath = Path.Combine(exportsFolder, rawFileName);
+            RawCsvWriter.Write(rawFilePath, result.Rows);
+            _log($"Saved raw API CSV to: {rawFilePath}");
+        }
 
         var exportRows = AccountingCsvFormatter.BuildRows(result.Rows, TransactionsCreditCardLabel);
         if (exportRows.Count == 0)
@@ -65,7 +73,7 @@ internal sealed class TransactionsModule
 
         _exportsModule.TrimPreviousExportFiles(exportsFolder, "BSE-export-*.csv", "export");
 
-        var fileName = $"BSE-export-{DateTime.Now:yyyyMMdd-HHmmss}.csv";
+        var fileName = $"BSE-export-{timestamp}.csv";
         var filePath = Path.Combine(exportsFolder, fileName);
         RawCsvWriter.Write(filePath, AccountingCsvFormatter.Headers, exportRows);
         _log($"Saved CSV to: {filePath}");
@@ -81,16 +89,6 @@ internal sealed class TransactionsModule
         {
             _log($"Warning: could not copy exported rows to the clipboard. {clipboardError}");
             _status("Could not copy rows to clipboard.");
-        }
-
-        if (result.SyncExcludedTransactionIds.Count > 0)
-        {
-            _log($"Excluded {result.SyncExcludedTransactionIds.Count} exported transaction(s) from sync updates because of Sage General Ledger Account merge conflicts.");
-        }
-
-        if (result.ExportedTransactionIds.Count == 0)
-        {
-            _log("No exported transactions were available for sync updates.");
         }
 
         var exportSummary = BuildExportSummary(exportRows);
@@ -248,8 +246,7 @@ internal sealed class TransactionsModule
         string completionMessage,
         bool copiedToClipboard,
         string issuerAccountLabel,
-        string summaryLine,
-        Func<Task<TagOperationResult>>? tagAction = null)
+        string summaryLine)
     {
         using var dialog = new Form
         {
@@ -276,15 +273,6 @@ internal sealed class TransactionsModule
             Text = "Copy Again",
             Size = new Size(102, 32),
             Location = new Point(480, 220)
-        };
-
-        var tagButton = new Button
-        {
-            Text = "Add Synced Tag",
-            Size = new Size(130, 32),
-            Location = new Point(340, 220),
-            Visible = false,
-            Enabled = false
         };
 
         var backButton = new Button
@@ -314,8 +302,6 @@ internal sealed class TransactionsModule
                 : BuildClipboardUnavailableMessage(issuerAccountLabel, summaryLine);
             copyAgainButton.Visible = true;
             copyAgainButton.Enabled = true;
-            tagButton.Visible = false;
-            tagButton.Enabled = false;
             backButton.Visible = false;
             backButton.Enabled = false;
         }
@@ -327,8 +313,6 @@ internal sealed class TransactionsModule
             messageLabel.Text = completionMessage;
             copyAgainButton.Visible = false;
             copyAgainButton.Enabled = false;
-            tagButton.Visible = tagAction is not null;
-            tagButton.Enabled = tagAction is not null;
             backButton.Visible = true;
             backButton.Enabled = true;
         }
@@ -359,46 +343,6 @@ internal sealed class TransactionsModule
 
         backButton.Click += (_, _) => ShowInstructionState();
 
-        tagButton.Click += async (_, _) =>
-        {
-            if (tagAction is null)
-            {
-                return;
-            }
-
-            tagButton.Enabled = false;
-            backButton.Enabled = false;
-            doneButton.Enabled = false;
-            _status("Adding bse_synced tag...");
-            _log("Adding bse_synced tag to exported transactions...");
-
-            try
-            {
-                var result = await tagAction();
-                if (result.AttemptedCount == 0)
-                {
-                    _log("No transactions were available to tag.");
-                    _status("No transactions to tag.");
-                }
-                else
-                {
-                    _log($"Tagging complete: {result.SuccessfulCount} succeeded, {result.FailedCount} failed.");
-                    _status($"Tagging complete ({result.SuccessfulCount} ok, {result.FailedCount} failed).");
-                }
-            }
-            catch (Exception ex)
-            {
-                _log($"Tagging failed. {ex.Message}");
-                _status("Tagging failed.");
-            }
-            finally
-            {
-                tagButton.Enabled = true;
-                backButton.Enabled = true;
-                doneButton.Enabled = true;
-            }
-        };
-
         doneButton.Click += (_, _) =>
         {
             if (!showingSummary)
@@ -414,7 +358,6 @@ internal sealed class TransactionsModule
         dialog.AcceptButton = doneButton;
         dialog.Controls.Add(messageLabel);
         dialog.Controls.Add(copyAgainButton);
-        dialog.Controls.Add(tagButton);
         dialog.Controls.Add(backButton);
         dialog.Controls.Add(doneButton);
 
