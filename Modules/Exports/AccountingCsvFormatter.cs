@@ -49,8 +49,7 @@ internal static class AccountingCsvFormatter
             row["* Transaction#"] = NormalizeTransactionNumber(GetFirstValue(sourceRow, "updatedTime", "submittedTime", "occurredTime", "occurredDate"));
             row["* Description"] = BuildDescription(GetValue(sourceRow, "userName"), notesSource);
             row["* Payee"] = GetValue(sourceRow, "merchantName");
-            row["Charge Amount"] = NormalizeAmount(GetValue(sourceRow, "amount"));
-            row["Credit Amount"] = string.Empty;
+            AssignAmountColumns(row, GetValue(sourceRow, "amount"));
             var postedDate = FormatShortDate(GetFirstValue(sourceRow, "authorizedTime", "occurredTime", "occurredDate", "submittedTime"));
             if (string.IsNullOrWhiteSpace(postedDate))
             {
@@ -135,19 +134,34 @@ internal static class AccountingCsvFormatter
         return cleanUserName ?? cleanNotes ?? string.Empty;
     }
 
-    private static string NormalizeAmount(string? value)
+    private static void AssignAmountColumns(IDictionary<string, string?> row, string? value)
     {
+        row["Charge Amount"] = string.Empty;
+        row["Credit Amount"] = string.Empty;
+
         if (string.IsNullOrWhiteSpace(value))
         {
-            return string.Empty;
+            return;
         }
 
         if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var amount))
         {
-            return amount.ToString("0.##", CultureInfo.InvariantCulture);
+            if (amount < 0)
+            {
+                row["Credit Amount"] = FormatAmount(decimal.Abs(amount));
+                return;
+            }
+
+            row["Charge Amount"] = FormatAmount(amount);
+            return;
         }
 
-        return value.Trim();
+        row["Charge Amount"] = value.Trim();
+    }
+
+    private static string FormatAmount(decimal amount)
+    {
+        return amount.ToString("0.##", CultureInfo.InvariantCulture);
     }
 
     private static string FormatShortDate(string? value)

@@ -4,21 +4,20 @@ This file is a plain-English reference for how BSE Puller is built, installed, u
 
 ## Latest Release Reference
 
-- Release date: 2026-04-14
-- Tag: `v2026.04.14.2`
-- Release URL: `https://github.com/mcjeston/bse-puller/releases/tag/v2026.04.14.2`
+- Release date: 2026-07-09
+- Tag: `v2026.07.09.1`
+- Release URL: `https://github.com/mcjeston/bse-puller/releases/tag/v2026.07.09.1`
 - Included changes:
-  - Transactions API client was cleaned up and the dead sync-update plumbing was removed.
-  - Transactions export still pulls CLEAR, non-synced, admin-approved transactions while skipping synced accounting integration entries.
-  - Removed unused export utilities and legacy API plumbing.
-  - Release snapshot saved as `build-2026-04-14-release-cleanup`.
+  - Negative BILL transaction amounts now export as positive values in the `Credit Amount` column.
+  - Positive BILL transaction amounts continue to export in the `Charge Amount` column.
+  - Added formatter tests for charge and credit amount placement.
 
 ## Current Working Snapshot (Unreleased)
 
-- Snapshot date: 2026-04-14
+- Snapshot date: 2026-07-09
 - Snapshot name: `none`
 - Included changes:
-  - No unreleased changes after v2026.04.14.2
+  - No unreleased changes after v2026.07.09.1
 
 ## What This Program Does
 
@@ -168,6 +167,7 @@ This folder lives beside the installed EXE.
 ## Export and Clipboard Behavior
 
 - The app writes a CSV file only when one or more export rows are returned.
+- Positive BILL transaction amounts go into `Charge Amount`; negative BILL transaction amounts go into `Credit Amount` as positive values.
 - The app does not auto-open the CSV file.
 - Clipboard content is row data only (no header row), in tab-separated grid format so paste works directly into Sage cells.
 - If clipboard data is lost, the user can click `Copy Again` in the import dialog.

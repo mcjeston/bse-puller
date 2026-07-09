@@ -1,8 +1,8 @@
 # BSE Puller
 
-[Download the latest installer](https://github.com/mcjeston/bse-puller/releases/download/v2026.03.31.2/BsePullerSetup.exe)
+[Download the latest installer](https://github.com/mcjeston/bse-puller/releases/download/v2026.07.09.1/BsePullerSetup.exe)
 
-[View the latest release](https://github.com/mcjeston/bse-puller/releases/tag/v2026.03.31.2)
+[View the latest release](https://github.com/mcjeston/bse-puller/releases/tag/v2026.07.09.1)
 
 Windows desktop app for pulling approved BILL Spend and Expense transactions into the accounting CSV layout used by the team.
 
@@ -13,13 +13,14 @@ See `LEDGER.md` for a plain-English reference on how the program is built, insta
 - Pull Transactions (API-based)
   - Calls `GET /v3/spend/transactions`
   - Uses this BILL filter in the API request:
-    - `type:ne:DECLINE,syncStatus:eq:NOT_SYNCED,complete:eq:true`
+    - `type:eq:CLEAR,syncStatus:ne:SYNCED`
   - Applies these local checks after the API response:
     - `accountingIntegrationTransactions` must be empty
     - `reviewers` must include `ADMIN` with `APPROVED`
     - duplicate `id` values are removed
     - conflicting GL account values are logged and excluded from any later sync-eligible set
   - Converts the results into the team's accounting CSV column layout
+  - Places negative transaction amounts in `Credit Amount` instead of `Charge Amount`
   - Saves exports into the local `CSV exports` folder beside the app
   - Keeps the newest 4 previous CSV exports as backups
   - Copies exported data rows (without the header row) to the clipboard for Sage import
