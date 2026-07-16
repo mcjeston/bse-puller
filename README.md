@@ -6,6 +6,8 @@
 
 Windows desktop app for pulling approved BILL Spend and Expense transactions into the accounting CSV layout used by the team.
 
+The current Windows app and installer remain in `BsePuller.csproj` and `installer\`. A separate Mac build now lives under `BsePuller.Mac\` and uses shared non-UI behavior from `BsePuller.Core\`.
+
 See `LEDGER.md` for a plain-English reference on how the program is built, installed, and used.
 
 ## What the app does
@@ -85,6 +87,28 @@ Build installer:
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\installer\Build-Installer.ps1 -SkipPublish
 ```
+
+## Mac build
+
+The Mac build is separate from the Windows app and installer. Build it on macOS with .NET 8:
+
+```bash
+./BsePuller.Mac/Packaging/build-mac-dmg.sh
+```
+
+Mac package:
+
+```text
+dist/BsePuller-mac.dmg
+```
+
+The Mac app stores settings, logs, temporary files, and fallback exports under:
+
+```text
+~/Library/Application Support/BsePuller
+```
+
+This first Mac package is unsigned for internal use. On first launch, macOS may require approving BSE Puller in Privacy & Security before it opens.
 
 ## Snapshots
 

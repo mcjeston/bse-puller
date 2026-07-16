@@ -17,5 +17,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="BsePuller.Tests\\**\\*.cs" />
+    <Compile Remove="BsePuller.Core\\**\\*.cs" />
+    <Compile Remove="BsePuller.Mac\\**\\*.cs" />
   </ItemGroup>
 </Project>
